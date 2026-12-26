@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+<title>Studio Dubbing Anime</title>
+<meta name="claude:search" content="Aplikasi web untuk dubbing klip anime di HP. Klip panduan di atas, kamera depan di bawah, dengan hitung mundur, penjernih suara mikrofon, dan unduhan hasil rekaman.">
+<meta name="theme-color" content="#0d0a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#0d0a1a;--glass:#1d1930;--line:#35304d;--text:#f5f2ff;--dim:#b4acd0;--rec:#ff3b5c;--ok:#4fe0c0;--vio:#8b6cff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100vh;height:100dvh;background:var(--bg)}
+body{height:100%;overflow:hidden;overscroll-behavior:none;color:var(--text);font:14px system-ui,Roboto,sans-serif;background:var(--bg)}
+#app{height:100%;max-width:560px;margin:auto;display:grid;grid-template-rows:minmax(0,32fr) minmax(0,18fr) minmax(0,50fr);gap:6px;padding:6px 8px}
+section{display:flex;flex-direction:column;min-height:0;gap:6px}
+.stage{position:relative;flex:1;min-height:0;background:#000;border-radius:18px;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+#cam{transform:scaleX(-1)}
+.glass{background:var(--glass);border:1px solid var(--line);}
+.bar{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:14px}
+input[type=range]{flex:1;min-width:0;height:24px;accent-color:var(--vio)}
+button,.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--glass);color:var(--text);font:600 13px system-ui,Roboto,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;transition:transform .12s}
+button:active,.btn:active{transform:scale(.95)}
+button:disabled{opacity:.38}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ok);outline-offset:1px}
+.primary{background:linear-gradient(135deg,#ff6a7f,var(--rec));border-color:transparent;color:#fff;}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#subs{position:relative;display:flex;align-items:center;gap:6px;min-height:0;padding:4px;border-radius:18px}
+#subs>button{min-height:44px;padding:0 12px}
+#subBox{flex:1;min-width:0;height:100%;overflow-y:auto;display:flex;text-align:center;padding-bottom:12px}
+#subText{margin:auto;font-size:clamp(17px,5.4vw,24px);font-weight:700;line-height:1.35;opacity:0;transition:opacity .25s}
+#subText.on{opacity:1;transition-duration:.12s}
+#subInfo{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:10px;color:var(--dim)}
+.subrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.subrow>span:first-child{width:112px}
+#setup{position:absolute;left:0;right:0;bottom:100%;z-index:4;max-height:calc(50dvh - 130px);min-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:6px;padding:8px;border-radius:18px;background:rgba(32,25,58,.96);border:1px solid var(--line)}
+#setup>*{flex:none}
+#guide{transition:filter .4s}
+#script{flex:1;min-height:0;width:100%;resize:none;padding:10px;border-radius:14px;background:#0006;border:1px solid var(--line);color:var(--text);font:14px/21px system-ui,Roboto,sans-serif}
+#controls{position:relative;flex-direction:column;align-items:stretch;gap:6px;padding:8px;border-radius:22px}
+.line{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:11px}
+#meter{flex:1;height:8px;background:#0008;border-radius:4px;overflow:hidden}
+#level{height:100%;background:linear-gradient(90deg,var(--ok) 65%,#ffd25a 85%,var(--rec));clip-path:inset(0 100% 0 0)}
+#db{width:44px}
+#startBtn{flex:1.8;min-height:48px;font-size:15px}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:14px;color:var(--dim)}
+.stage.rec::after{content:"";position:absolute;inset:0;border:3px solid var(--rec);border-radius:inherit;pointer-events:none}
+#badge{position:absolute;top:10px;left:10px;z-index:2;display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;background:#000b;font-weight:700;font-variant-numeric:tabular-nums}
+#badge i{width:10px;height:10px;border-radius:50%;background:var(--rec);}
+#count{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:#0009;font-size:38vw;font-weight:900;pointer-events:none}
+#count span{animation:pop .9s ease-out both}
+@keyframes pop{from{transform:scale(1.6);opacity:0}30%{opacity:1}to{transform:scale(.8);opacity:.2}}
+#toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:20;padding:12px;border-radius:14px;background:#fff;color:#15121f;display:none;text-align:center}
+#modal,#editor{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,3,12,.72);}
+.sheet{width:100%;max-width:420px;height:min(640px,100%);display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:26px;background:rgba(40,32,70,.85)}
+.sheet h2{font-size:17px;text-align:center}
+[hidden]{display:none!important}
+@media (max-height:700px){button,.btn{min-height:34px}#startBtn{min-height:40px}#controls{gap:4px;padding:6px}}
+#app{position:relative;grid-template-rows:auto minmax(0,32fr) minmax(0,18fr) minmax(0,50fr)}
+#top{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+#top button{min-height:32px}
+#mix{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;visibility:hidden}
+body[data-mode=duet] #app{grid-template-rows:auto minmax(0,1fr) minmax(0,13%) auto}
+body[data-mode=voice] #app,body[data-mode=practice] #app{grid-template-rows:auto minmax(0,1fr) minmax(0,28%) auto}
+body:not([data-mode=face]) #camStage{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+body[data-mode=duet] #guide{position:absolute;width:2px;height:2px;opacity:0}
+body[data-mode=duet] #mix{visibility:visible}
+body:not([data-mode=duet]) .duet,body[data-mode=voice] .face,body[data-mode=practice] .face,body[data-mode=practice] .mic{display:none!important}
+#app.rec::after{content:"";position:absolute;inset:0;border:3px solid var(--rec);pointer-events:none;z-index:3}
+#badge{top:52px;left:18px;z-index:3}
+#setup{max-height:52dvh}
+select{flex:1;min-width:0;min-height:36px;border-radius:10px;background:#27213f;color:var(--text);border:1px solid var(--line);padding:0 8px}
+#home,#tour{position:fixed;inset:0;display:flex;flex-direction:column}
+#home{z-index:8;background:var(--bg);padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));gap:14px}
+#home header{display:flex;justify-content:space-between;align-items:center;max-width:528px;width:100%;margin:auto}
+#home h1{font-size:23px}
+#cards{flex:1;min-height:0;display:grid;grid-template-rows:repeat(4,1fr);gap:10px;width:100%;max-width:528px;margin:auto}
+#cards button{border-radius:20px;justify-content:flex-start;gap:14px;text-align:left;white-space:normal;min-height:0}
+#cards svg{flex:none;width:40px;height:40px;fill:none;stroke:#c3b2ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cards b{display:block;font-size:16px}#cards small{color:var(--dim);font-weight:400}
+#tour{z-index:15;justify-content:center;padding:20px;background:#05030ce0}
+#tour .sheet{height:auto;max-height:100%;overflow-y:auto;margin:auto;line-height:1.5}
+#sample{padding:10px;border-radius:10px;background:#0008;font:13px/20px monospace;white-space:pre;user-select:text}
+#script::placeholder{color:#f5f2ff66}
+#setup button,#setup .btn,#setup select{min-width:0;min-height:36px;padding:2px 6px;font-size:12px;line-height:1.2;white-space:normal;text-align:center;border-radius:10px}
+#setup .row{flex-wrap:wrap}#setup .row>*{flex:1 1 90px}
+.subrow>span:first-child{width:92px;flex:none;line-height:1.2}
+.primary{background:var(--rec)}
+</style>
+</head>
+<body>
+<div id="home">
+  <header><h1>Studio Dubbing Anime</h1><button id="helpHome" aria-label="Bantuan">?</button></header>
+  <div id="cards">
+    <button data-go="face"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8 15q4 3 8 0"/></svg><span><b>Wajah Saja (Face Cam)</b><small>Hasil: video wajah dan suara Anda</small></span></button>
+    <button data-go="duet"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="12" width="7" height="6" rx="1.5"/></svg><span><b>Overlay / Duet (Anime + Wajah)</b><small>Hasil: anime dan wajah digabung</small></span></button>
+    <button data-go="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span><b>Suara Saja (Fandub)</b><small>Tanpa kamera: suara Anda di video anime</small></span></button>
+    <button data-go="practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg><span><b>Mode Latihan</b><small>Latih timing tanpa merekam</small></span></button>
+  </div>
+</div>
+<main id="app">
+  <div id="top"><button id="homeBtn">← Beranda</button><span id="modeName"></span><button id="helpBtn" aria-label="Bantuan">?</button></div>
+  <section aria-label="Klip panduan">
+    <div class="stage">
+      <video id="guide" playsinline preload="auto"></video>
+      <canvas id="mix" aria-label="Pratinjau gabungan"></canvas>
+      <div class="center" id="guideEmpty">Buka Setup, lalu pilih klip anime.</div>
+    </div>
+    <div class="bar glass">
+      <button id="playBtn" disabled>Play</button>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi klip" disabled>
+      <span id="time">00:00 / 00:00</span>
+    </div>
+  </section>
+  <div id="subs" class="glass">
+    <button id="prevBtn" aria-label="Baris sebelumnya">&lt;</button>
+    <div id="subBox" aria-live="polite"><p id="subText"></p></div>
+    <button id="nextBtn" aria-label="Baris berikutnya">&gt;</button>
+    <div id="subInfo"><span id="subPos">0/0</span></div>
+  </div>
+  <section aria-label="Kamera dan kontrol">
+    <div class="stage" id="camStage">
+      <video id="cam" autoplay muted playsinline></video>
+      <div class="center" id="camEmpty">
+        <p>Pasang earphone, lalu aktifkan kamera.</p>
+        <button class="primary" id="camBtn">Aktifkan kamera</button>
+      </div>
+    </div>
+    <div class="bar glass" id="controls">
+      <div id="setup" hidden>
+        <div class="row">
+          <label class="btn" id="pickLabel">Pilih Klip Anime<input type="file" id="file" accept="video/mp4,video/webm,video/x-matroska,.mkv" hidden></label>
+          <label class="btn">Upload Naskah<input type="file" id="scriptFile" hidden></label>
+          <button id="editBtn">Tulis / Paste</button>
+        </div>
+        <div class="subrow"><span>Volume Panduan</span><input type="range" id="vol" min="0" max="100" value="40" aria-label="Volume panduan"><span id="volTxt">40%</span></div>
+        <div class="subrow"><span>Kualitas Video</span><select id="quality" aria-label="Kualitas video"><option value="low">Ringan / Anti-Lag (480p • 24 FPS)</option><option value="hd">Standar HD (720p • 24 FPS)</option><option value="high">Tinggi (720p • 30 FPS)</option></select></div>
+        <div class="subrow duet"><span>Bentuk Wajah</span><select id="shape" aria-label="Bentuk kotak wajah"><option value="square">Kotak 1:1 (Persegi)</option><option value="circle">Lingkaran (Bulat)</option><option value="rounded">Kotak Melengkung (Rounded)</option><option value="portrait">Potret Rapi (3:4)</option><option value="heart">Hati (Heart)</option><option value="star">Bintang (Star)</option></select></div>
+        <div class="row duet">
+          <select id="ratio" aria-label="Rasio output"><option value="auto">Auto (Sesuai Video Anime)</option><option value="9:16">9:16 (TikTok/Reels)</option><option value="16:9">16:9 (YouTube)</option><option value="1:1">1:1 (Square)</option></select>
+          <select id="layout" aria-label="Tata letak"><option value="pip">Overlay PiP (bebas geser)</option><option value="split">Duet Atas-Bawah</option></select>
+        </div>
+        <div class="subrow duet"><span>Ukuran Wajah</span><input type="range" id="size" min="20" max="90" value="35" aria-label="Ukuran wajah"></div>
+        <div class="row face">
+          <button id="mirrorBtn" aria-pressed="true">Mirror: ON</button>
+          <button id="dimBtn" aria-pressed="true">Redupkan saat rekam: ON</button>
+        </div>
+      </div>
+      <div class="line">
+        <span class="mic">Mic</span><div id="meter" class="mic"><div id="level"></div></div><span id="db" class="mic">mati</span>
+        <button id="setupBtn" aria-expanded="false">Setup</button>
+      </div>
+      <div class="row">
+        <button id="retakeBtn">Ulangi</button>
+        <button class="primary" id="startBtn">Mulai Dubbing</button>
+        <button id="stopBtn" disabled>Stop</button>
+      </div>
+    </div>
+  </section>
+  <div id="badge" hidden><i></i><span id="recTime">REC 00:00</span></div>
+</main>
+<div id="count" aria-live="assertive"></div>
+<div id="toast" role="alert"></div>
+<div id="editor" role="dialog" aria-modal="true" aria-label="Tulis naskah" hidden>
+  <div class="sheet glass">
+    <h2>Tulis / Paste Naskah</h2>
+    <div class="row"><button id="edPlay">Play/Pause video</button><button id="stampBtn">+ Sisipkan Waktu Video</button></div>
+    <textarea id="script" placeholder="00:00 teks satu&#10;00:04 teks dua" aria-label="Isi naskah"></textarea>
+    <div class="row"><button id="clearBtn">Hapus Naskah</button><button class="primary" id="applyBtn">Selesai</button></div>
+  </div>
+</div>
+<div id="tour" role="dialog" aria-modal="true" aria-label="Tutorial" hidden>
+  <div class="sheet glass">
+    <h2 id="tourTitle"></h2>
+    <p id="tourText"></p>
+    <div id="sample">00:00 teks satu
+00:04 teks dua</div>
+    <button id="copyBtn">Salin Contoh</button>
+    <div class="row"><button id="tourSkip">Lewati (Skip)</button><button id="tourBack">Kembali</button><button class="primary" id="tourNext">Lanjut</button></div>
+  </div>
+</div>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Hasil rekaman" hidden>
+  <div class="sheet glass">
+    <h2>Hasil rekaman</h2>
+    <div class="stage"><video id="result" controls playsinline></video></div>
+    <button class="primary" id="dlBtn">Simpan ke Galeri / Download</button>
+    <button id="shareBtn" hidden>Bagikan (Share)</button>
+    <button id="againBtn">Rekam Ulang</button>
+  </div>
+</div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const guide = $('guide'), cam = $('cam'), result = $('result'), seek = $('seek');
+let stream, audioCtx, analyser, audioDest, recorder, blob, resultUrl, guideUrl, wakeLock, downloads = null;
+const QUALITY = { low: { w: 854, h: 480, fps: 24, bps: 1000000 }, hd: { w: 1280, h: 720, fps: 24, bps: 1500000 }, high: { w: 1280, h: 720, fps: 30, bps: 2200000 } };
+const quality = () => QUALITY[$('quality').value] || QUALITY.low;
+let meterId = 0, drawTimer = 0, mode = 'face', session = 0, pip = { x: .75, y: .72, s: .35 }, dim = true, state = 'idle', run = 0, mirror = true, camBusy = false, toastId = 0, startedAt = 0;
+
+if (window.claude && window.claude.use) window.claude.use('downloads').then(d => downloads = d).catch(() => {});
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastId);
+  toastId = setTimeout(() => t.style.display = 'none', 5000);
+}
+const fmt = s => isFinite(s) ? String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '00:00';
+
+function toggleSetup(open) {
+  $('setup').hidden = !open;
+  $('setupBtn').setAttribute('aria-expanded', open);
+  $('setupBtn').textContent = open ? 'Tutup' : 'Setup';
+}
+
+function setState(s) {
+  state = s;
+  const busy = s === 'countdown' || s === 'recording';
+  const recording = s === 'recording' && mode !== 'practice';
+  $('startBtn').disabled = busy;
+  $('stopBtn').disabled = !busy;
+  $('mirrorBtn').disabled = $('setupBtn').disabled = $('file').disabled = $('ratio').disabled = $('layout').disabled = $('quality').disabled = busy;
+  if (busy) toggleSetup(false);
+  const filter = recording && dim && mode !== 'voice' ? 'brightness(0.35)' : 'none';
+  guide.style.filter = mode === 'face' ? filter : 'none';
+  $('mix').style.filter = mode === 'duet' ? filter : 'none';
+  $('pickLabel').style.opacity = busy ? .4 : 1;
+  $('playBtn').disabled = seek.disabled = busy || !guide.src;
+  $('badge').hidden = !recording;
+  $('app').classList.toggle('rec', recording);
+  if (recording) $('recTime').textContent = 'REC 00:00';
+}
+
+/* Rantai vokal: mic -> HPF -> mud -> presence -> de-esser -> compressor -> gain -> output rekam */
+async function buildAudio(micStream) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC({ latencyHint: 'interactive' });
+  const filter = (type, freq, q, gain) => {
+    const f = audioCtx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    if (gain !== undefined) f.gain.value = gain;
+    return f;
+  };
+  const comp = audioCtx.createDynamicsCompressor();
+  comp.threshold.value = -24;
+  comp.knee.value = 12;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.003;
+  comp.release.value = 0.15;
+  const gain = audioCtx.createGain();
+  gain.gain.value = 1.3;
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 1024;
+  audioDest = audioCtx.createMediaStreamDestination();
+  const chain = [
+    audioCtx.createMediaStreamSource(new MediaStream(micStream.getAudioTracks())),
+    filter('highpass', 95, 0.7),
+    filter('peaking', 250, 1.5, -2.0),
+    filter('peaking', 4800, 1.2, 3.5),
+    filter('peaking', 7500, 2.0, -2.5),
+    comp, gain
+  ];
+  for (let i = 0; i < chain.length - 1; i++) chain[i].connect(chain[i + 1]);
+  gain.connect(audioDest);
+  gain.connect(analyser);
+  await audioCtx.resume();
+  meter();
+}
+
+function meter() {
+  const data = new Float32Array(analyser.fftSize);
+  clearInterval(meterId);
+  meterId = setInterval(() => {
+    if (!analyser) return;
+    analyser.getFloatTimeDomainData(data);
+    let sum = 0, peak = 0;
+    for (const v of data) { sum += v * v; peak = Math.max(peak, Math.abs(v)); }
+    const db = 20 * Math.log10(Math.sqrt(sum / data.length) || 1e-6);
+    const pct = Math.min(100, Math.max(0, (db + 60) / 60 * 100));
+    $('level').style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+    $('db').textContent = peak > 0.98 ? 'pecah!' : db < -50 ? 'hening' : db < -30 ? 'pelan' : db < -10 ? 'pas' : 'keras';
+  }, 1000 / 15);
+}
+
+function stopCamera() {
+  clearInterval(meterId);
+  $('db').textContent = 'mati';
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (audioCtx) audioCtx.close();
+  stream = audioCtx = analyser = audioDest = null;
+}
+
+async function initCamera() {
+  if (mode === 'practice') return true;
+  if (stream && stream.getTracks().every(t => t.readyState === 'live')) {
+    await audioCtx.resume();
+    return true;
+  }
+  if (camBusy) return false;
+  camBusy = true;
+  const mine = session, needVideo = mode !== 'voice';
+  try {
+    if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('Browser tidak mendukung. Buka lewat Chrome atau Samsung Internet (HTTPS).');
+    const got = await navigator.mediaDevices.getUserMedia({
+      video: needVideo ? { facingMode: 'user', width: { ideal: quality().w }, height: { ideal: quality().h }, frameRate: { ideal: quality().fps, max: quality().fps } } : false,
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 }
+    });
+    if (mine !== session) { got.getTracks().forEach(t => t.stop()); return false; }
+    stream = got;
+    if (needVideo) { cam.srcObject = stream; await cam.play(); }
+    await buildAudio(stream);
+    $('camEmpty').hidden = true;
+    return true;
+  } catch (e) {
+    stopCamera();
+    toast(e.name === 'NotAllowedError' ? 'Izin kamera/mikrofon belum diberikan. Izinkan lalu coba lagi. Jika di dalam aplikasi Claude, buka di Chrome.' : e.message);
+    return false;
+  } finally {
+    camBusy = false;
+  }
+}
+
+/* ===== Penggabung canvas (Mode Overlay & Fandub) ===== */
+const mix = $('mix'), mg = mix.getContext('2d', { alpha: false, desynchronized: true });
+function sizeCanvas() {
+  const q = quality();
+  let w = q.w, h = q.h;
+  const ratio = mode === 'duet' ? $('ratio').value : 'auto';
+  if (ratio === '9:16') { w = q.h; h = q.w; }
+  else if (ratio === '1:1') { w = h = q.h; }
+  else if (ratio === 'auto' && guide.videoWidth) {
+    const k = Math.min(1, q.w / Math.max(guide.videoWidth, guide.videoHeight), q.h / Math.min(guide.videoWidth, guide.videoHeight));
+    w = guide.videoWidth * k;
+    h = guide.videoHeight * k;
+  }
+  w = Math.round(w / 2) * 2;
+  h = Math.round(h / 2) * 2;
+  if (mix.width !== w || mix.height !== h) { mix.width = w; mix.height = h; }
+}
+/* cover = crop tengah, contain = utuh dengan latar hitam */
+/* Path bentuk wajah di dalam kotak x, y, w, h (dipakai untuk clip dan garis tepi) */
+function shapePath(shape, x, y, w, h) {
+  const px = n => x + w * n, py = n => y + h * n;
+  mg.beginPath();
+  if (shape === 'circle') {
+    mg.arc(px(.5), py(.5), w / 2, 0, Math.PI * 2);
+  } else if (shape === 'rounded') {
+    const r = w * .22;
+    mg.moveTo(x + r, y);
+    mg.arcTo(x + w, y, x + w, y + h, r);
+    mg.arcTo(x + w, y + h, x, y + h, r);
+    mg.arcTo(x, y + h, x, y, r);
+    mg.arcTo(x, y, x + w, y, r);
+  } else if (shape === 'heart') {
+    mg.moveTo(px(.5), py(.97));
+    mg.bezierCurveTo(px(.15), py(.74), px(0), py(.54), px(0), py(.3));
+    mg.bezierCurveTo(px(0), py(.11), px(.13), py(.02), px(.28), py(.02));
+    mg.bezierCurveTo(px(.39), py(.02), px(.47), py(.08), px(.5), py(.17));
+    mg.bezierCurveTo(px(.53), py(.08), px(.61), py(.02), px(.72), py(.02));
+    mg.bezierCurveTo(px(.87), py(.02), px(1), py(.11), px(1), py(.3));
+    mg.bezierCurveTo(px(1), py(.54), px(.85), py(.74), px(.5), py(.97));
+  } else if (shape === 'star') {
+    for (let i = 0; i < 10; i++) {
+      const r = w * (i % 2 ? .29 : .525), a = Math.PI * i / 5 - Math.PI / 2;
+      mg.lineTo(px(.5) + r * Math.cos(a), py(.53) + r * Math.sin(a));
+    }
+  } else {
+    mg.rect(x, y, w, h);
+  }
+  mg.closePath();
+}
+function paint(video, x, y, w, h, cover, flip, shape) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  const k = (cover ? Math.max : Math.min)(w / vw, h / vh);
+  mg.save();
+  shapePath(shape, x, y, w, h);
+  mg.clip();
+  mg.translate(x + w / 2, y + h / 2);
+  if (flip) mg.scale(-1, 1);
+  mg.drawImage(video, -vw * k / 2, -vh * k / 2, vw * k, vh * k);
+  mg.restore();
+}
+/* Kotak wajah (1:1 atau 3:4), selalu di dalam bingkai */
+function faceBox() {
+  const W = mix.width, H = mix.height, ratio = $('shape').value === 'portrait' ? 4 / 3 : 1;
+  const w = Math.min(pip.s * Math.min(W, H), H / ratio), h = w * ratio;
+  pip.x = Math.min(Math.max(pip.x, w / 2 / W), 1 - w / 2 / W);
+  pip.y = Math.min(Math.max(pip.y, h / 2 / H), 1 - h / 2 / H);
+  return { x: pip.x * W - w / 2, y: pip.y * H - h / 2, w, h };
+}
+function render() {
+  if (!$('home').hidden || !(mode === 'duet' || (mode === 'voice' && state === 'recording'))) return;
+  if (state !== 'recording') sizeCanvas();
+  const W = mix.width, H = mix.height, split = mode === 'duet' && $('layout').value === 'split';
+  mg.fillStyle = '#000';
+  mg.fillRect(0, 0, W, H);
+  paint(guide, 0, 0, W, split ? H / 2 : H);
+  if (mode !== 'duet') return;
+  if (split) {
+    const side = Math.min(W, H / 2);
+    paint(cam, (W - side) / 2, H / 2 + (H / 2 - side) / 2, side, side, true, mirror);
+  }
+  else if (stream && cam.videoWidth) {
+    const b = faceBox();
+    const shape = $('shape').value;
+    paint(cam, b.x, b.y, b.w, b.h, true, mirror, shape);
+    mg.strokeStyle = '#fff';
+    mg.lineWidth = 3;
+    mg.lineJoin = 'round';
+    shapePath(shape, b.x, b.y, b.w, b.h);
+    mg.stroke();
+  }
+  if (!stream) {
+    mg.fillStyle = '#fff';
+    mg.font = `${Math.round(W / 20)}px sans-serif`;
+    mg.textAlign = 'center';
+    mg.fillText('Ketuk untuk aktifkan kamera', W / 2, H * .9);
+  }
+}
+function restartLoop() {
+  clearInterval(drawTimer);
+  drawTimer = mode === 'duet' || mode === 'voice' ? setInterval(render, 1000 / quality().fps) : 0;
+}
+
+/* Gestur: 1 jari menggeser, 2 jari mencubit */
+const pointers = new Map();
+let dragging = false;
+const toCanvas = e => {
+  const r = mix.getBoundingClientRect(), k = Math.min(r.width / mix.width, r.height / mix.height);
+  return { x: (e.clientX - r.left - (r.width - mix.width * k) / 2) / k, y: (e.clientY - r.top - (r.height - mix.height * k) / 2) / k };
+};
+const spread = () => {
+  const [a, b] = [...pointers.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
+mix.onpointerdown = e => {
+  if (!stream) return initCamera();
+  mix.setPointerCapture(e.pointerId);
+  const pt = toCanvas(e), b = faceBox();
+  pointers.set(e.pointerId, pt);
+  if (pointers.size === 1) dragging = pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h;
+};
+mix.onpointermove = e => {
+  const old = pointers.get(e.pointerId);
+  if (!old) return;
+  const now = toCanvas(e), before = pointers.size === 2 ? spread() : 0;
+  pointers.set(e.pointerId, now);
+  if (pointers.size === 2 && before) {
+    pip.s = Math.min(.9, Math.max(.2, pip.s * spread() / before));
+    $('size').value = pip.s * 100;
+  }
+  if (dragging || pointers.size === 2) {
+    pip.x += (now.x - old.x) / mix.width / pointers.size;
+    pip.y += (now.y - old.y) / mix.height / pointers.size;
+    faceBox();
+  }
+};
+mix.onpointerup = mix.onpointercancel = e => { pointers.delete(e.pointerId); if (!pointers.size) dragging = false; };
+$('size').oninput = e => pip.s = e.target.value / 100;
+
+/* Canvas dipakai hanya jika hasil rekaman harus di-mirror */
+function videoTrack() {
+  /* Face Cam: stream kamera langsung, tanpa canvas */
+  if (mode === 'face') return stream.getVideoTracks()[0].clone();
+  sizeCanvas();
+  const before = state;
+  state = 'recording';
+  render();
+  state = before;
+  return mix.captureStream(quality().fps).getVideoTracks()[0];
+}
+
+function createRecorder(media) {
+  const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const opts = { videoBitsPerSecond: quality().bps, audioBitsPerSecond: 128000 };
+  for (const mimeType of types) {
+    if (!MediaRecorder.isTypeSupported(mimeType)) continue;
+    try { return new MediaRecorder(media, { ...opts, mimeType }); } catch (e) { /* coba format berikutnya */ }
+  }
+  return new MediaRecorder(media, opts);
+}
+
+function cleanupRecording() {
+  if (wakeLock) wakeLock.release().catch(() => {});
+  wakeLock = null;
+}
+
+async function startDubbing() {
+  if (state !== 'idle') return;
+  if (!guide.src || !guide.duration) { toggleSetup(true); return toast('Pilih klip anime dulu.'); }
+  const id = ++run;
+  resetSub();
+  setState('countdown');
+  guide.pause();
+  guide.currentTime = 0;
+  if (!await initCamera() || id !== run) { if (id === run) setState('idle'); return; }
+  for (let n = 3; n > 0; n--) {
+    $('count').innerHTML = `<span>${n}</span>`;
+    $('count').style.display = 'flex';
+    await new Promise(r => setTimeout(r, 1000));
+    if (id !== run) return;
+  }
+  $('count').style.display = 'none';
+  if (mode === 'practice') {
+    setState('recording');
+    guide.currentTime = 0;
+    guide.play().catch(() => { toast('Klip gagal diputar.'); abort(); });
+    return;
+  }
+  try {
+    const track = videoTrack();
+    const rec = createRecorder(new MediaStream([track, ...audioDest.stream.getAudioTracks()]));
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    rec.onerror = () => { toast('Perekaman gagal. Coba lagi.'); abort(); };
+    rec.onstop = () => {
+      track.stop();
+      if (rec.discard) return;
+      cleanupRecording();
+      setState('idle');
+      if (!chunks.length) return toast('Rekaman kosong. Coba lagi.');
+      showResult(new Blob(chunks, { type: rec.mimeType || chunks[0].type }));
+    };
+    recorder = rec;
+    setState('recording');
+    guide.addEventListener('playing', () => { if (!rec.discard && rec.state === 'inactive') rec.start(1000); }, { once: true });
+    guide.play().catch(() => { toast('Klip gagal diputar.'); abort(); });
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => wakeLock = w).catch(() => {});
+  } catch (e) {
+    toast('Tidak bisa merekam: ' + e.message);
+    abort();
+  }
+}
+
+function stopDubbing() {
+  if (state === 'countdown') return abort();
+  guide.pause();
+  if (mode === 'practice') return setState('idle');
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  else abort();
+}
+
+function abort() {
+  run++;
+  if (recorder) {
+    recorder.discard = true;
+    if (recorder.state !== 'inactive') recorder.stop();
+  }
+  cleanupRecording();
+  $('count').style.display = 'none';
+  guide.pause();
+  if (guide.src) guide.currentTime = 0;
+  resetSub();
+  setState('idle');
+}
+
+function showResult(b) {
+  blob = b;
+  if (resultUrl) URL.revokeObjectURL(resultUrl);
+  resultUrl = URL.createObjectURL(b);
+  result.onloadedmetadata = () => {
+    if (result.duration !== Infinity) return;
+    result.ontimeupdate = () => { result.ontimeupdate = null; result.currentTime = 0; };
+    result.currentTime = 1e101;
+  };
+  result.src = resultUrl;
+  $('script').blur();
+  $('shareBtn').hidden = !(navigator.canShare && navigator.canShare({ files: [shareFile()] }));
+  $('modal').hidden = false;
+}
+
+function closeResult() {
+  result.pause();
+  $('modal').hidden = true;
+  abort();
+}
+
+async function download() {
+  if (!blob) return;
+  const d = new Date(), two = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+  const name = `dubbing-anime-${mode}-${stamp}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+  if (window.claude) {
+    if (!downloads) return toast('Unduhan tidak tersedia di tampilan ini.');
+    try { await downloads.save({ filename: name, data: blob }); }
+    catch (e) { toast('Unduhan dibatalkan atau gagal: ' + (e.message || e.code)); }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = resultUrl;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+$('file').onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  abort();
+  if (guideUrl) URL.revokeObjectURL(guideUrl);
+  guideUrl = URL.createObjectURL(file);
+  guide.src = guideUrl;
+  setVolume();
+  resetSub();
+  $('guideEmpty').hidden = true;
+  setState('idle');
+  e.target.value = '';
+};
+const updateTime = () => {
+  seek.value = guide.duration ? guide.currentTime / guide.duration * 1000 : 0;
+  $('time').textContent = fmt(guide.currentTime) + ' / ' + fmt(guide.duration);
+};
+guide.ontimeupdate = guide.onloadedmetadata = updateTime;
+guide.onplay = () => $('playBtn').textContent = 'Pause';
+guide.onpause = () => $('playBtn').textContent = 'Play';
+guide.onended = () => { if (state === 'recording') stopDubbing(); };
+guide.onerror = () => {
+  abort();
+  guide.removeAttribute('src');
+  $('guideEmpty').hidden = false;
+  $('guideEmpty').textContent = 'Format/codec klip tidak didukung. Coba MP4 (H.264 + AAC).';
+  setState('idle');
+};
+$('playBtn').onclick = () => guide.paused ? guide.play().catch(() => toast('Klip gagal diputar.')) : guide.pause();
+seek.oninput = () => { if (guide.duration) guide.currentTime = seek.value / 1000 * guide.duration; };
+$('vol').oninput = e => { setVolume(); $('volTxt').textContent = e.target.value + '%'; };
+$('camBtn').onclick = initCamera;
+$('setupBtn').onclick = () => toggleSetup($('setup').hidden);
+$('dimBtn').onclick = e => {
+  dim = !dim;
+  e.currentTarget.textContent = 'Redupkan saat rekam: ' + (dim ? 'ON' : 'OFF');
+  e.currentTarget.setAttribute('aria-pressed', dim);
+};
+$('startBtn').onclick = startDubbing;
+$('stopBtn').onclick = stopDubbing;
+$('retakeBtn').onclick = abort;
+$('againBtn').onclick = closeResult;
+$('dlBtn').onclick = download;
+$('mirrorBtn').onclick = e => {
+  mirror = !mirror;
+  e.currentTarget.textContent = 'Mirror: ' + (mirror ? 'ON' : 'OFF');
+  e.currentTarget.setAttribute('aria-pressed', mirror);
+  cam.style.transform = mirror ? 'scaleX(-1)' : 'none';
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (state === 'recording' || state === 'countdown')) stopDubbing();
+});
+
+/* ===== Naskah ===== */
+let lines = [], timed = false, idx = 0, shift = 0;
+const subText = $('subText');
+function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* penyimpanan diblokir */ } }
+function recall(key) { try { return localStorage.getItem(key) || ''; } catch (e) { return ''; } }
+function setVolume() { guide.volume = $('vol').value / 100; }
+
+function show(i) {
+  const line = lines[i];
+  $('subPos').textContent = lines.length ? Math.min(Math.max(i + 1, 1), lines.length) + '/' + lines.length : '0/0';
+  if (!line) return subText.classList.remove('on');
+  if (subText.textContent !== line.text) subText.textContent = line.text;
+  subText.classList.add('on');
+}
+/* Bertimestamp: ikut waktu video. Teks biasa: baris diganti manual dengan < > */
+function refresh() {
+  if (!timed) return show(idx);
+  const i = lines.findIndex(c => guide.currentTime >= c.start && guide.currentTime < c.end);
+  show(i < 0 ? -1 : i + shift);
+}
+function resetSub() { idx = 0; refresh(); }
+function seconds(str) {
+  return str.trim().split(/\s+/)[0].replace(',', '.').split(':').reduce((t, n) => t * 60 + parseFloat(n), 0);
+}
+
+function parseScript(raw) {
+  const text = raw.replace(/\uFEFF/g, '').replace(/\r\n?/g, '\n');
+  const rows = text.split('\n').map(t => t.trim()).filter(Boolean);
+  if (/\d:\d\d([.,]\d+)?\s*-->/.test(text)) {
+    const cues = [];
+    for (const block of text.split(/\n\s*\n/)) {
+      const part = block.split('\n');
+      const at = part.findIndex(r => r.includes('-->'));
+      if (at < 0) continue;
+      const [a, b] = part[at].split('-->');
+      const body = part.slice(at + 1).join(' ').replace(/<[^>]*>|\{[^}]*\}/g, '').trim();
+      if (body) cues.push({ start: seconds(a), end: seconds(b), text: body });
+    }
+    return { timed: true, lines: cues.sort((x, y) => x.start - y.start) };
+  }
+  const time = '((?:\\d{1,2}:)?\\d{1,2}:\\d\\d(?:[.,]\\d+)?)';
+  const stamp = new RegExp('^(?:\\d+[.)|]?\\s+)?[\\[(]?' + time + '[\\])]?(?:\\s*(?:-|–|—|~|s/d)\\s*[\\[(]?' + time + '[\\])]?)?\\s*[|:\\-–—]?\\s*(.*)$');
+  const count = rows.filter(r => stamp.test(r)).length;
+  if (count > 1 || (count === 1 && rows.length < 3)) {
+    const cues = [];
+    for (const row of rows) {
+      const m = row.match(stamp);
+      if (m) cues.push({ start: seconds(m[1]), end: m[2] ? seconds(m[2]) : 0, text: m[3] });
+      else if (cues.length) cues[cues.length - 1].text += ' ' + row;
+    }
+    const list = cues.map(c => ({ ...c, text: c.text.trim() })).filter(c => c.text).sort((x, y) => x.start - y.start);
+    list.forEach((c, i) => {
+      const next = list[i + 1];
+      if (!c.end) c.end = next && next.start > c.start ? next.start : c.start + 6;
+    });
+    return { timed: true, lines: list };
+  }
+  return { timed: false, lines: rows.map(t => ({ text: t })) };
+}
+
+/* Buang baris kosong dan metadata umum dari hasil ekstraksi PDF */
+function cleanPdf(text) {
+  const junk = [
+    /^(page|halaman|hal\.?)\s*\d+(\s*(of|dari|\/)\s*\d+)?$/i,
+    /^\d{1,3}$/,
+    /^cue\s*sheet\b.{0,40}$/i,
+    /^((no\.?|timestamp|time\s*code|waktu|peran|karakter|dialog(ue)?)(?![a-z])[\s|:\/.\-]*)+$/i
+  ];
+  return text.split('\n').map(t => t.trim()).filter(t => t && !junk.some(r => r.test(t))).join('\n');
+}
+
+function applyScript(raw) {
+  ({ timed, lines } = parseScript(raw));
+  shift = idx = 0;
+  store('dub-script', raw);
+  refresh();
+}
+function move(step) {
+  if (!lines.length) return toast('Upload atau tulis naskah dulu.');
+  if (timed) {
+    let base = lines.findIndex(c => c.end > guide.currentTime);
+    if (base < 0) base = lines.length - 1;
+    shift = Math.min(Math.max(shift + step, -base), lines.length - 1 - base);
+    show(base + shift);
+  } else {
+    idx = Math.min(Math.max(idx + step, 0), lines.length - 1);
+    show(idx);
+  }
+}
+guide.addEventListener('timeupdate', () => {
+  if (timed) refresh();
+  if (state === 'recording') $('recTime').textContent = 'REC ' + fmt(guide.currentTime);
+});
+function loadScriptTag(src) {
+  return new Promise((ok, fail) => {
+    const el = document.createElement('script');
+    el.src = src;
+    el.onload = ok;
+    el.onerror = () => { el.remove(); fail(new Error('pdf.js gagal dimuat. Periksa internet.')); };
+    document.head.appendChild(el);
+  });
+}
+
+async function readPdf(file) {
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if (!window.pdfjsLib) await loadScriptTag(base + 'pdf.min.js');
+  if (!window.pdfjsWorker) await loadScriptTag(base + 'pdf.worker.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+  /* isEvalSupported:false menutup celah eksekusi skrip dari PDF berbahaya */
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+  let out = '';
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const content = await (await pdf.getPage(n)).getTextContent();
+    out += content.items.map(it => it.str + (it.hasEOL ? '\n' : '')).join('') + '\n';
+  }
+  return cleanPdf(out);
+}
+
+async function readText(file) {
+  const buf = await file.arrayBuffer();
+  const head = new Uint8Array(buf.slice(0, 2));
+  if (head[0] === 0xFF && head[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+}
+
+$('scriptFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['pdf', 'srt', 'vtt', 'txt'].includes(ext)) return toast('Pilih file PDF, SRT, VTT, atau TXT.');
+  try {
+    if (ext === 'pdf') toast('Membaca PDF...');
+    const raw = ext === 'pdf' ? await readPdf(file) : await readText(file);
+    if (!raw.trim()) return toast('Tidak ada teks. PDF hasil scan tidak bisa dibaca.');
+    $('script').value = raw;
+    applyScript(raw);
+    if (ext === 'pdf') $('editor').hidden = false;
+    else toast(lines.length + ' baris siap.');
+  } catch (err) {
+    toast('Gagal membaca file: ' + err.message);
+  }
+};
+$('editBtn').onclick = () => { toggleSetup(false); $('editor').hidden = false; };
+$('applyBtn').onclick = () => { $('script').blur(); applyScript($('script').value); $('editor').hidden = true; };
+$('script').oninput = e => store('dub-script', e.target.value);
+$('edPlay').onclick = () => guide.src ? $('playBtn').onclick() : toast('Pilih klip anime dulu.');
+$('stampBtn').onclick = () => {
+  const box = $('script'), at = box.selectionStart, head = box.value.slice(0, at);
+  box.setRangeText((head && !head.endsWith('\n') ? '\n' : '') + fmt(guide.currentTime) + ' ', at, box.selectionEnd, 'end');
+  box.focus();
+  store('dub-script', box.value);
+};
+let armed = 0;
+$('clearBtn').onclick = e => {
+  const btn = e.currentTarget;
+  if (Date.now() - armed > 3000) {
+    armed = Date.now();
+    btn.textContent = 'Ketuk lagi untuk hapus';
+    setTimeout(() => btn.textContent = 'Hapus Naskah', 3000);
+    return;
+  }
+  $('script').value = '';
+  applyScript('');
+  btn.textContent = 'Hapus Naskah';
+};
+$('prevBtn').onclick = () => move(-1);
+$('nextBtn').onclick = () => move(1);
+guide.addEventListener('seeked', refresh);
+
+/* ===== Tutorial ===== */
+const steps = [
+  ['1. Pakai earphone kabel', 'Wajib pakai earphone kabel dan atur volume panduan sekitar 40% agar suara anime tidak bocor ke mic.'],
+  ['2. Pilih mode dan klip', 'Pilih mode di Beranda, lalu masukkan klip anime lewat Setup. Di Mode Overlay, pilih rasio, geser kotak wajah dengan satu jari, dan cubit untuk mengubah ukurannya.'],
+  ['3. Isi naskah', 'Tulis satu dialog per baris dengan menit:detik di depannya, atau upload .SRT, .TXT, .VTT, atau .PDF. Tanpa waktu, ganti baris dengan tombol < dan >.'],
+  ['4. Rekam dan simpan', 'Ada hitung mundur 3 detik. Layar diredupkan agar wajah tidak silau. Setelah selesai, simpan atau bagikan hasilnya.']
+];
+let step = 0;
+function tour(n) {
+  step = n;
+  $('tour').hidden = false;
+  [$('tourTitle').textContent, $('tourText').textContent] = steps[n];
+  $('sample').hidden = $('copyBtn').hidden = n !== 2;
+  $('tourBack').disabled = n === 0;
+  $('tourNext').textContent = n === 3 ? 'Selesai' : 'Lanjut';
+}
+const endTour = () => { $('tour').hidden = true; store('dub-tour', '1'); };
+$('helpHome').onclick = $('helpBtn').onclick = () => { if (state === 'idle') tour(0); };
+$('tourSkip').onclick = endTour;
+$('tourBack').onclick = () => tour(step - 1);
+$('tourNext').onclick = () => step === 3 ? endTour() : tour(step + 1);
+$('copyBtn').onclick = () => {
+  const fail = () => toast('Tidak bisa menyalin otomatis. Tekan lama teks contoh.');
+  if (!navigator.clipboard) return fail();
+  navigator.clipboard.writeText($('sample').textContent).then(() => toast('Contoh disalin.'), fail);
+};
+
+/* ===== Beranda & mode ===== */
+const names = { face: 'Face Cam', duet: 'Overlay / Duet', voice: 'Fandub Suara', practice: 'Latihan' };
+function openStudio(next) {
+  mode = next;
+  session++;
+  document.body.dataset.mode = mode;
+  $('modeName').textContent = names[mode];
+  $('startBtn').textContent = mode === 'practice' ? 'Mulai Latihan' : 'Mulai Dubbing';
+  $('home').hidden = true;
+  setState('idle');
+  toggleSetup(!guide.src);
+  restartLoop();
+  if (mode === 'duet') initCamera();
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openStudio(b.dataset.go));
+$('homeBtn').onclick = () => {
+  abort();
+  session++;
+  stopCamera();
+  clearInterval(drawTimer);
+  cam.srcObject = null;
+  $('camEmpty').hidden = false;
+  $('home').hidden = false;
+};
+
+/* Bagikan hasil */
+const shareFile = () => new File([blob], `dubbing-anime.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: blob.type.split(';')[0] });
+$('shareBtn').onclick = () => navigator.share({ files: [shareFile()], title: 'Dubbing Anime' })
+  .catch(e => { if (e.name !== 'AbortError') toast('Gagal membagikan. Simpan dulu, lalu bagikan dari Galeri.'); });
+
+$('quality').value = QUALITY[recall('dub-quality')] ? recall('dub-quality') : 'low';
+$('quality').onchange = () => {
+  store('dub-quality', $('quality').value);
+  restartLoop();
+  if (stream) {
+    session++;
+    stopCamera();
+    $('camEmpty').hidden = false;
+    initCamera();
+  }
+};
+$('script').value = recall('dub-script');
+applyScript($('script').value);
+document.body.dataset.mode = mode;
+if (!recall('dub-tour')) tour(0);
+
+/* PWA: ikon SVG + manifest Data URI (aktif di hosting sendiri, mis. GitHub Pages) */
+const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#8b6cff"/><stop offset="1" stop-color="#ff3b5c"/></linearGradient></defs><rect width="512" height="512" fill="url(#g)"/><path d="M394 86l14 36 36 14-36 14-14 36-14-36-36-14 36-14z" fill="#ffe27a"/><rect x="196" y="100" width="120" height="200" rx="60" fill="#fff"/><path d="M150 240a106 106 0 0 0 212 0M256 346v62M200 410h112" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"/></svg>`;
+const svgUri = 'data:image/svg+xml,' + encodeURIComponent(iconSvg);
+const addLink = (rel, href) => {
+  const l = document.createElement('link');
+  l.rel = rel;
+  l.href = href;
+  document.head.appendChild(l);
+};
+if (!window.claude) {
+  addLink('icon', svgUri);
+  if (location.protocol === 'https:') {
+    const img = new Image();
+    img.onload = () => {
+      const png = size => {
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        c.getContext('2d').drawImage(img, 0, 0, size, size);
+        return c.toDataURL('image/png');
+      };
+      const url = location.href.split('#')[0];
+      const icons = [192, 512].flatMap(n => ['any', 'maskable'].map(purpose => ({ src: png(n), sizes: n + 'x' + n, type: 'image/png', purpose })));
+      icons.push({ src: svgUri, sizes: 'any', type: 'image/svg+xml' });
+      addLink('manifest', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
+        id: url, name: 'Studio Dubbing Anime', short_name: 'Dubbing', lang: 'id',
+        start_url: url, scope: new URL('./', url).href,
+        display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
+        orientation: 'portrait', background_color: '#0d0a1a', theme_color: '#0d0a1a', icons
+      })));
+    };
+    img.src = svgUri;
+  }
+}
+setState('idle');
+})();
+</script>
+</body>
+</html>
